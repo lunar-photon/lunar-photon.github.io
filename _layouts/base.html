@@ -13,11 +13,15 @@
   <link rel="icon" href="{{ base_path }}/images/favicon.ico"/>
   <meta name="theme-color" content="#0a0c16"/>
 
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap">
   <link rel="stylesheet" href="{{ base_path }}/assets/css/style.css">
+  {% if page.scene %}<script defer src="{{ base_path }}/assets/js/scenes.js"></script>{% endif %}
 </head>
 <body>
 
   <canvas id="stellar-bg" aria-hidden="true"></canvas>
+  {% if page.scene %}<canvas class="scene-backdrop" data-scene="{{ page.scene }}" aria-hidden="true"></canvas>{% endif %}
 
   <header class="site-header">
     <a class="site-title" href="{{ base_path }}/">{{ site.author.name }}</a>
@@ -124,6 +128,29 @@
       }
       window.addEventListener('resize', resize);
 
+      // Boxes around the text on screen, so the canvases can keep clear of it.
+      var textEls = document.querySelectorAll('.site-title, .site-nav, .hero-copy, .about-copy, .atom, .section-heading, .bubble, ' +
+        '.standard-page > h1, .standard-page > .meta, article > :is(p, ul, ol, h1, h2, h3), .course-card > *, .entry > *, .book-item, .site-footer p');
+      var range = document.createRange();
+      window.textBoxes = function () {
+        var boxes = [];
+        textEls.forEach(function (el) {
+          range.selectNodeContents(el);
+          var r = range.getBoundingClientRect();
+          if (r.width && r.bottom > -60 && r.top < H + 60) boxes.push(r);
+        });
+        return boxes;
+      };
+      // 1 behind text, falling smoothly to 0 at 44px from it.
+      function behindText(x, y, boxes) {
+        var d = 44;
+        boxes.forEach(function (r) {
+          d = Math.min(d, Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)));
+        });
+        var t = 1 - d / 44;
+        return t * t * (3 - 2 * t);
+      }
+
       var pointer = { x: -9999, y: -9999 };
       window.addEventListener('pointermove', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; });
 
@@ -177,11 +204,14 @@
           stamp(n.sprite, n.x + dx, n.y + dy, n.size, 0.14);
         });
 
+        var boxes = window.textBoxes();
         layers.forEach(function (layer) {
           var px = smoothX * layer.parallax * W, py = smoothY * layer.parallax * H;
           layer.stars.forEach(function (s) {
             var twinkle = 0.55 + 0.45 * Math.sin(now * 0.001 * s.freq + s.phase);
-            stamp(starSprite, s.x + px, s.y + py, s.size * 2.4, twinkle * 0.75);
+            // Stars behind text go out of focus: wider and much fainter.
+            var soft = behindText(s.x + px, s.y + py, boxes);
+            stamp(starSprite, s.x + px, s.y + py, s.size * 2.4 * (1 + 4 * soft), twinkle * 0.75 * (1 - 0.93 * soft));
           });
         });
 
@@ -200,7 +230,7 @@
         }
         shooters.forEach(function (s) {
           var f = s.life / s.maxLife;
-          var alpha = (1 - f) * 0.85;
+          var alpha = (1 - f) * 0.85 * (1 - 0.9 * behindText(s.x, s.y, boxes));
           ctx.strokeStyle = rgbaStr([255, 255, 255], alpha);
           ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.moveTo(s.x - s.vx * 6, s.y - s.vy * 6); ctx.lineTo(s.x, s.y); ctx.stroke();

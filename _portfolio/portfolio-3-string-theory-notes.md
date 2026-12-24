@@ -2,6 +2,7 @@
 title: "String Theory: From the World-Sheet to the Swampland"
 excerpt: "Study notes on string theory, based on the books by Polchinski and Nastase, from the world-sheet to AdS/CFT, flux vacua and the swampland. <br/><a href='/files/notes/string-theory-notes.pdf'>View PDF</a>"
 collection: portfolio
+scene: strings
 ---
 
 Study notes on string theory, based on Joseph Polchinski's *String Theory* and Horatiu Nastase's *Introduction to the AdS/CFT Correspondence*. They derive the steps that the books leave to the reader.
